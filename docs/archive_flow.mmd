@@ -1,0 +1,16 @@
+sequenceDiagram
+    actor S as Seeker
+    participant App_S as Seeker app
+    participant FS as Firestore
+    participant CF as Cloud Functions
+    actor E as Employer
+    participant App_E as Employer app
+
+    S->>App_S: Swipe / long-press thread → Archive
+    App_S->>FS: update threads/{tid}.archivedBy[seekerUid] = true
+    Note over App_S: thread disappears from default<br/>inbox; visible in Archived filter
+    E->>App_E: Send message
+    App_E->>FS: create message
+    FS->>CF: onMessageCreate
+    CF->>FS: clear archivedBy[seekerUid]<br/>(auto-unarchive on new message)
+    Note over App_S: thread reappears in inbox<br/>with unread badge

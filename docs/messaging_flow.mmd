@@ -1,0 +1,32 @@
+sequenceDiagram
+    actor U1 as Initiator
+    actor U2 as Recipient
+    participant App_1 as Initiator app
+    participant App_2 as Recipient app
+    participant CF as Cloud Functions
+    participant FS as Firestore
+    participant FCM as FCM
+
+    U1->>App_1: Tap "Message" on posting / profile / application
+    App_1->>FS: read threads/{sortedUids}
+    alt thread exists
+        FS-->>App_1: existing thread
+    else thread does not exist
+        App_1->>CF: startThread(recipientUid, contextRef)
+        CF->>FS: check blocks, quota, eligibility
+        CF->>FS: create threads/{sortedUids}
+        CF-->>App_1: threadId
+    end
+    U1->>App_1: Type + send message
+    App_1->>FS: create threads/{tid}/messages/{mid}
+    Note over FS: rule: sender ∈ participants &&<br/>no block in either direction
+    FS->>CF: onMessageCreate
+    CF->>FS: update thread.lastMessage*, unreadCount[U2]++
+    CF->>FCM: push to U2 (if unmuted, channel on)
+    FCM-->>App_2: notification
+    U2->>App_2: Open thread
+    App_2->>FS: read messages, set read=true on own unread
+    App_2->>FS: unreadCount[U2] = 0
+    U2->>App_2: Reply
+    App_2->>FS: create message
+    FS->>CF: onMessageCreate → push to U1

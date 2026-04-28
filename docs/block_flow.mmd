@@ -1,0 +1,15 @@
+sequenceDiagram
+    actor E as Employer
+    participant App as Employer app
+    participant FS as Firestore
+    actor S as Seeker
+
+    E->>App: Tap Block in thread/profile menu
+    App->>FS: create blocks/{empUid}_{seekerUid}
+    FS-->>App: ok
+    Note over FS: messages.create rule now denies<br/>writes in either direction
+    S->>FS: attempt to send message
+    FS-->>S: permission-denied
+    Note over S: client shows generic<br/>"cannot send" error
+    E->>FS: (later) delete blocks/{empUid}_{seekerUid}
+    Note over FS: messaging resumes
